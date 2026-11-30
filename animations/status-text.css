@@ -1,0 +1,28 @@
+/* Status text: shimmer, focus pull, typed out, glass pill, ring chip, step stack */
+.rs-status{font-family:var(--font-display);font-weight:600;letter-spacing:-.02em;color:var(--ink);min-height:38px;display:flex;align-items:center}
+.rs-st-big{font-size:clamp(20px,2.4vw,30px);line-height:1.15}
+.rs-shimmer{background:linear-gradient(90deg,#5B5470 0%,#5B5470 38%,#EF6A23 50%,#5B5470 62%,#5B5470 100%);background-size:250% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:rs-shine var(--d-shimmer) linear infinite}
+.rs-focus{animation:rs-focusin .6s var(--ease-settle) both}
+@keyframes rs-focusin{from{filter:blur(10px);letter-spacing:.12em;opacity:0}to{filter:blur(0);letter-spacing:-.02em;opacity:1}}
+.rs-caret{display:inline-block;width:3px;height:.95em;margin-left:3px;vertical-align:-.1em;background:var(--orange);animation:rs-blink 1s steps(1) infinite}
+/* glass pill: sits over the stage, top left */
+.rs-glass{position:absolute;left:16px;top:16px;z-index:4;display:flex;align-items:center;gap:10px;padding:7px 14px 7px 8px;border-radius:999px;
+  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#fff;font-family:var(--font-ui);font-size:15px;font-weight:600;max-width:calc(100% - 32px)}
+.rs-glass .txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:linear-gradient(90deg,#fff 0%,#fff 38%,#FFB07A 50%,#fff 62%,#fff 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rs-shine var(--d-shimmer) linear infinite}
+.rs-glass .tm{font-weight:500;opacity:.75;font-variant-numeric:tabular-nums}
+/* ring chip */
+.rs-ringchip{display:inline-flex;border-radius:999px;padding:2px;background:var(--rs-ring);background-size:300% 100%;animation:rs-flow 1.4s linear infinite;max-width:100%}
+.rs-ringchip>span{display:flex;align-items:center;gap:10px;height:40px;padding:0 16px 0 8px;border-radius:999px;background:#fff;font-size:17px;overflow:hidden;min-width:0}
+.rs-ringchip .no{min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:var(--ink);color:#fff;font-family:var(--font-ui);font-size:12px;display:grid;place-items:center}
+.rs-ringchip .txt{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:rs-rollup .45s var(--ease-settle) both}
+@keyframes rs-rollup{from{transform:translateY(70%);opacity:0}to{transform:none;opacity:1}}
+/* step stack */
+.rs-steps{display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:var(--r-card);background:#EEEBF7;min-width:220px;font-family:var(--font-ui);font-weight:500;font-size:15px}
+.rs-steps .row{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;animation:rs-stackup .5s var(--ease-settle) both}
+@keyframes rs-stackup{from{transform:translateY(22px);opacity:0}to{transform:none;opacity:1}}
+.rs-steps .row .ic{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:12px;color:#fff}
+.rs-steps .done{color:var(--ink-soft)}.rs-steps .done .ic{background:var(--purple)}
+.rs-steps .now{background:#fff;color:var(--ink);font-weight:600}.rs-steps .now .ic{background:var(--orange)}
+.rs-steps .next{color:#8C86A0}.rs-steps .next .ic{background:#D6D0E3}
+@media (prefers-reduced-motion:reduce){.rs-shimmer,.rs-glass .txt{animation:none;color:inherit;background:none}.rs-glass .txt{color:#fff}.rs-focus,.rs-ringchip,.rs-ringchip .txt,.rs-steps .row,.rs-caret{animation:none}}

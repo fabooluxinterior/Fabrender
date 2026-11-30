@@ -1,0 +1,21 @@
+/* Typing bar states: waiting, typing, sending, working, error. Works on the page's .ring > .input > #prompt */
+.rs-tw{position:relative;width:100%}
+.rs-tw .rs-mirror{position:absolute;inset:0;pointer-events:none;white-space:pre-wrap;overflow-wrap:break-word;overflow:hidden;color:var(--ink)}
+.rs-tw .rs-mirror .f{color:var(--orange-text);transition:color var(--d-fresh) linear}
+.rs-tw .rs-mirror .f.settle{color:var(--ink)}
+.rs-tw textarea.rs-ghost{color:transparent !important;caret-color:var(--orange);position:relative;z-index:1;background:transparent}
+.ring{position:relative}
+.ring.rs-sending,.ring.rs-working{animation-duration:1.4s !important}
+.ring .rs-streak{position:absolute;left:28px;right:28px;bottom:-1px;height:3px;border-radius:3px;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .3s}
+.ring .rs-streak::before{content:"";position:absolute;top:0;bottom:0;left:-30%;width:30%;background:linear-gradient(90deg,transparent,#EF6A23,transparent);animation:rs-comet 1.2s var(--ease-std) infinite}
+@keyframes rs-comet{from{left:-30%}to{left:110%}}
+.ring.rs-sending .rs-streak,.ring.rs-working .rs-streak{opacity:1}
+.ring.rs-sending .send svg{opacity:0}
+.ring.rs-sending .send::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:rs-spin .8s linear infinite}
+.ring .send{position:relative}
+.rs-workrow{display:none;align-items:center;gap:10px;padding:2px 4px 6px;font-family:var(--font-display);font-weight:600;font-size:15px;color:var(--ink);min-width:0}
+.rs-workrow .w{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:linear-gradient(90deg,#5B5470 0%,#5B5470 38%,#EF6A23 50%,#5B5470 62%,#5B5470 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rs-shine var(--d-shimmer) linear infinite}
+.ring.rs-working .rs-workrow{display:flex}
+.ring.rs-shake{animation:rs-shake .36s var(--ease-std) 1,rs-flow 6s linear infinite}
+@keyframes rs-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@media (prefers-reduced-motion:reduce){.ring .rs-streak::before,.rs-workrow .w{animation:none}.rs-workrow .w{color:var(--ink);background:none}.ring.rs-shake{animation:none}}

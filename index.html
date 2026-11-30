@@ -153,6 +153,7 @@ main:has(#empty:not(.hidden)) #composer{margin-bottom:auto}
 .light-acts{margin-top:8px;align-items:center}
 .light-acts .muted{color:var(--muted);font-size:13px;margin-right:2px}
 .light-acts .btn{min-height:34px;padding:0 12px;font-size:13px}
+.light-acts select.mini{height:34px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:#FFFFFF;field-sizing:content}
 .note{padding:10px 14px;border-radius:14px;font-size:14px;background:#FFF1E8;color:#8A3A12;max-width:620px}
 .err{padding:12px 14px;border-radius:14px;background:#FBE5E5;color:#8E2020;max-width:620px;overflow-wrap:anywhere}
 .bubble .mat{display:flex;align-items:center;gap:10px;margin:8px 0 2px;font-size:13px}
@@ -291,6 +292,11 @@ select.mini option{background:#FFFFFF;color:var(--text)}
 }
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}.status-line .label{color:var(--text);background:none}}
 </style>
+<link rel="stylesheet" href="animations/tokens.css?v=1">
+<link rel="stylesheet" href="animations/loaders.css?v=1">
+<link rel="stylesheet" href="animations/generation-stage.css?v=1">
+<link rel="stylesheet" href="animations/status-text.css?v=1">
+<link rel="stylesheet" href="animations/typing-bar.css?v=1">
 </head>
 <body>
 <div id="app">
@@ -403,6 +409,11 @@ select.mini option{background:#FFFFFF;color:var(--text)}
 </div>
 <div id="toasts" aria-live="polite"></div>
 
+<script src="animations/loaders.js?v=1"></script>
+<script src="animations/variant-picker.js?v=1"></script>
+<script src="animations/status-text.js?v=1"></script>
+<script src="animations/generation-stage.js?v=1"></script>
+<script src="animations/typing-bar.js?v=1"></script>
 <script>
 "use strict";
 // Shows any crash in the status bar so problems are visible without DevTools
@@ -546,6 +557,9 @@ async function checkStatus() {
 /* ============================================================
    Rendering of the chat
    ============================================================ */
+const stages = new Map();                       // live generation stages, one per loading message (survive re-renders)
+const hasRS = () => !!(window.RS && RS.stage);
+const rsBar = (st, label) => { try { if (window.RS && RS.bar) RS.bar(st, label); } catch (_) {} };
 const LOGO = '<svg viewBox="0 0 40 40"><path d="M4 8c0-2.2 1.8-4 4-4h24c2.2 0 4 1.8 4 4v22c-5-3.6-9.2-3.2-13.6-1.4C18 31.6 13 33 4 28z" fill="#fff"/></svg>';
 
 function renderHistory() {
@@ -622,16 +636,25 @@ function aiMsgEl(m) {
       h("button", { class: "btn", type: "button", text: "Keep as detected", onclick: () => answerAsk(m, false) })));
     body.append(box);
   } else if (m.status === "loading") {
-    body.append(h("div", { class: "status-line" }, h("span", { class: "spin" }), h("span", { class: "label", text: m.label || "Processing render request…" })));
-    const sk = h("div", { class: "skeleton" }, h("div", { class: "bar" }));
-    sk.style.aspectRatio = m.aspect || "4 / 3";
-    sk.querySelector(".bar").style.width = Math.max(4, m.progress || 0) + "%";   // survives a re-render of the chat
-    body.append(sk);
+    if (hasRS()) {
+      if (!m.anim) m.anim = RS.pickVariant(m.kind);
+      let sg = stages.get(m.id);
+      if (!sg) { sg = RS.stage(m.anim); stages.set(m.id, sg); }
+      sg.update(m.label || "Processing render request…", m.progress || 0);
+      body.append(sg.el);                                // the same node moves into the new message: the animation keeps running
+    } else {
+      body.append(h("div", { class: "status-line" }, h("span", { class: "spin" }), h("span", { class: "label", text: m.label || "Processing render request…" })));
+      const sk = h("div", { class: "skeleton" }, h("div", { class: "bar" }));
+      sk.style.aspectRatio = m.aspect || "4 / 3";
+      sk.querySelector(".bar").style.width = Math.max(4, m.progress || 0) + "%";   // survives a re-render of the chat
+      body.append(sk);
+    }
   } else if (m.status === "error") {
     body.append(h("div", { class: "err", text: m.error || "Render failed." }),
       h("div", { class: "actions" }, h("button", { class: "btn", type: "button", text: "Try again", onclick: () => retry(m) })));
   } else {
-    const res = h("div", { class: "result", tabindex: "0", role: "button", "aria-label": "Open render full screen", onclick: () => openLightbox(m) },
+    const res = h("div", { class: "result", tabindex: "0", role: "button", "aria-label": "Open render full screen", onclick: () => openLightbox(m),
+      "data-stage": (m.anim && m.anim.stage) || "", "data-status": (m.anim && m.anim.status) || "" },
       h("img", { src: urlFor(m.image), alt: "Rendered result" }), h("span", { class: "zoom", text: "Open ⤢" }));
     res.addEventListener("keydown", (e) => { if (e.key === "Enter") openLightbox(m); });
     body.append(res);
@@ -699,6 +722,8 @@ function refreshMsg(m, scroll) {
 function setLive(m, label, progress) {
   m.label = label;
   if (progress != null) m.progress = Math.max(m.progress || 0, progress);
+  const sg = stages.get(m.id); if (sg) sg.update(label, m.progress);
+  rsBar("working", label);
   const el = $("col").querySelector(`[data-id="${m.id}"]`);
   if (!el) return;
   const l = el.querySelector(".label"); if (l) l.textContent = label;
@@ -845,11 +870,20 @@ async function finishMsg(m, chat, job, jobId) {
   m.jobId = jobId;
   m.status = "done";
   m.meta = { room_label: job.room_label, light: job.light, width: job.width, height: job.height, seconds: job.seconds, notice: job.notice, can_download: job.can_download, edits: job.edits || null };
+  rsBar("idle");
+  const sg = stages.get(m.id);
+  if (sg && document.body.contains(sg.el)) {            // resolve: dots take the render's colours, image sharpens in, glint
+    const u = URL.createObjectURL(m.image);
+    try { await sg.finish(u); } catch (_) {} finally { URL.revokeObjectURL(u); }
+  }
+  stages.delete(m.id);
   await saveChat(chat);
   refreshMsg(m, true);
 }
 async function failMsg(m, chat, e) {
   m.status = "error"; m.error = readableError(e);
+  const sg = stages.get(m.id); if (sg) { sg.fail(); stages.delete(m.id); }
+  rsBar("idle"); rsBar("error");
   await saveChat(chat);
   refreshMsg(m, true);
 }
@@ -995,7 +1029,9 @@ async function startRender(file, text, reuse) {
     fd.append("decor", $("decor") && $("decor").checked ? "true" : "false");
     if (ans.token) fd.append("detect_token", ans.token);
     if (ans.finishes && Object.keys(ans.finishes).length) fd.append("zone_finishes", JSON.stringify(ans.finishes));
+    rsBar("sending");
     const first = await postForm("/render", fd);
+    rsBar("working", am.label);
     const job = await pollJob(first.job_id, am);
     await finishMsg(am, chat, job, first.job_id);
   } catch (e) { await failMsg(am, chat, e); }
@@ -1044,8 +1080,10 @@ async function startRevision(chat, src, pins, reuse, reference, answered, more) 
   };
   try {
     let first;
+    rsBar("sending");
     try { first = await postForm("/revise", build(false)); }
     catch (e) { if (e.status === 404) first = await postForm("/revise", build(true)); else throw e; }   // server forgot the base render: send it again
+    rsBar(first && first.question ? "idle" : "working", am.label);
     if (first && first.question) {               // not clear enough to render without guessing: ask once
       am.status = "question"; am.question = { text: first.question, options: first.options || [], kind: first.kind || "area", part: first.part || "" };
       refreshMsg(am, true); await saveChat(chat);
@@ -1393,6 +1431,7 @@ $("file").addEventListener("change", (e) => setAttach(e.target.files[0], [...e.t
 $("chip").querySelector("button").addEventListener("click", clearAttach);
 $("sendBtn").addEventListener("click", send);
 $("prompt").addEventListener("input", () => { autosize(); updateSend(); });
+try { if (window.RS && RS.typingBar) RS.typingBar($("prompt")); } catch (_) {}
 $("prompt").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!$("sendBtn").disabled) send(); else toast(lastRender(active()) ? "Type the change you want, e.g. make the wall unit shutters glossy." : "Attach a sketch or clay render first."); } });
 $("style").addEventListener("change", () => {});
 // paste and drag & drop

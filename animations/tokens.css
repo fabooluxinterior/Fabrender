@@ -1,0 +1,19 @@
+/* RenderStudio animation pack – design tokens */
+:root{
+  --plaster:#F5F4F8; --paper:#FFFFFF; --ink:#231B3A; --ink-soft:#5B5470; --line-soft:#E3DFEC;
+  --purple:#5E4D9C; --purple-light:#8B7CD8; --orange:#EF6A23; --orange-text:#C4501A; --peach:#FFB07A;
+  --night:#1E1733; --lilac-glow:#D9D1F2; --peach-glow:#FFD8BF;
+  --rs-ring:linear-gradient(90deg,#5E4D9C,#EF6A23,#FFB07A,#8B7CD8,#5E4D9C);
+  --font-display:'Bricolage Grotesque',Figtree,system-ui,sans-serif;
+  --font-ui:Figtree,system-ui,sans-serif;
+  --r-stage:36px; --r-panel:28px; --r-card:20px;
+  --ease-settle:cubic-bezier(.2,.8,.2,1); --ease-spring:cubic-bezier(.34,1.56,.64,1); --ease-std:cubic-bezier(.4,0,.2,1);
+  --d-press:120ms; --d-fresh:140ms; --d-enter:500ms; --d-shimmer:1.8s; --d-ring:6s;
+}
+@keyframes rs-flow{from{background-position:0% 50%}to{background-position:300% 50%}}
+@keyframes rs-breathe{0%,100%{opacity:.55;transform:scale(1)}50%{opacity:.85;transform:scale(1.07)}}
+@keyframes rs-shine{from{background-position:200% 0}to{background-position:-100% 0}}
+@keyframes rs-spin{to{transform:rotate(360deg)}}
+@keyframes rs-blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+@keyframes rs-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes rs-sway{0%,100%{transform:translateX(-22px) scaleY(.85);filter:blur(14px) hue-rotate(0deg)}50%{transform:translateX(22px) scaleY(1.15);filter:blur(14px) hue-rotate(35deg)}}

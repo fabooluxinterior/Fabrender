@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RenderStudio animation pack – demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="loaders.css"><link rel="stylesheet" href="generation-stage.css">
+<link rel="stylesheet" href="status-text.css"><link rel="stylesheet" href="typing-bar.css">
+<style>
+body{margin:0;background:var(--plaster);color:var(--ink);font-family:var(--font-ui)}
+main{max-width:1240px;margin:0 auto;padding:40px 24px 80px;display:flex;flex-direction:column;gap:48px}
+h1{font-family:var(--font-display);font-size:44px;letter-spacing:-.035em;margin:0}
+h2{font-family:var(--font-display);font-size:24px;letter-spacing:-.02em;margin:0 0 14px}
+p{color:var(--ink-soft);margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:24px}
+.card{background:#fff;border-radius:var(--r-panel);padding:20px;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button.b{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line-soft);background:#fff;color:var(--ink);font:inherit;cursor:pointer}
+button.b:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.ring{border-radius:28px;padding:2px;background:var(--rs-ring);background-size:300% 100%;animation:rs-flow 6s linear infinite;max-width:520px}
+.input{border-radius:26px;background:#fff;padding:10px 10px 10px 18px;display:flex;flex-direction:column;gap:6px}
+.input textarea{width:100%;border:0;outline:0;resize:none;font:inherit;font-size:16px;padding:8px 0;background:transparent;line-height:1.45}
+.input .tools{display:flex;justify-content:flex-end}
+.input .send{width:46px;height:46px;border-radius:50%;border:0;background:var(--ink);color:#fff;display:grid;place-items:center;cursor:pointer}
+.small{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<main>
+  <div><h1>RenderStudio animation pack</h1><p>Every component in every state. Stages here run on a demo timer; on the site they follow the render job's real status.</p></div>
+
+  <section><h2>Typing bar</h2>
+    <div class="ring"><div class="input"><textarea id="t" rows="2" placeholder="Describe the room, or drop an image" aria-label="Message"></textarea>
+      <div class="tools"><button class="send" type="button" aria-label="Render"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div></div></div>
+    <div class="row" style="margin-top:14px">
+      <button class="b" type="button" onclick="RS.bar('idle')">Waiting</button>
+      <button class="b" type="button" onclick="document.getElementById('t').focus()">Typing (type in the bar)</button>
+      <button class="b" type="button" onclick="RS.bar('sending')">Sending</button>
+      <button class="b" type="button" onclick="RS.bar('working','Lighting the room')">Working</button>
+      <button class="b" type="button" onclick="RS.bar('idle');RS.bar('error')">Error</button>
+    </div>
+  </section>
+
+  <section><h2>Generation stages</h2>
+    <div class="row" style="margin-bottom:14px"><button class="b" type="button" onclick="runAll()">Replay all</button></div>
+    <div class="grid" id="stages"></div>
+  </section>
+
+  <section><h2>Status text styles</h2><div class="grid" id="status"></div></section>
+
+  <section><h2>Loaders</h2>
+    <div class="grid">
+      <div class="card" style="background:var(--night);min-height:220px;display:grid;place-items:center" id="lp"></div>
+      <div class="card" style="background:var(--night);min-height:220px;display:grid;place-items:center"><canvas class="rs-sphere" id="sp" style="width:260px;height:260px"></canvas></div>
+      <div class="card"><p>Inline sizes</p><div class="small" id="inl"></div></div>
+    </div>
+  </section>
+</main>
+<script src="loaders.js"></script><script src="variant-picker.js"></script><script src="status-text.js"></script>
+<script src="generation-stage.js"></script><script src="typing-bar.js"></script>
+<script>
+RS.typingBar(document.getElementById('t'));
+document.getElementById('lp').append(RS.lightPill());
+RS.sphere(document.getElementById('sp'));
+['pill','wave','ring','orb','sphere'].forEach(k => document.getElementById('inl').append(RS.inline(k)));
+const STEPS = ['Waiting for the render PC','Reading your design','Locking the walls','Matching materials','Lighting the room','Rendering','Pass 2 of 2 · sharpening to 4K'];
+// a demo picture to resolve into (drawn locally)
+function demoImage(){ const c=document.createElement('canvas'); c.width=c.height=512; const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,0,512); g.addColorStop(0,'#F4EEE6'); g.addColorStop(.62,'#E5D9C8'); g.addColorStop(.63,'#9C7353'); g.addColorStop(1,'#7A5638'); x.fillStyle=g; x.fillRect(0,0,512,512);
+  x.fillStyle='#FFFFFF'; x.fillRect(320,70,130,190); x.fillStyle='#5E6B5A'; x.fillRect(60,250,200,90); x.fillStyle='#2F3B37'; x.fillRect(70,230,180,30); return c.toDataURL(); }
+const IMG = demoImage();
+function run(host, variant){
+  host.replaceChildren(); const sg = RS.stage(variant); host.append(sg.el);
+  let i = 0; const tick = () => { if (i < STEPS.length) { sg.update(STEPS[i], Math.round((i+1)/STEPS.length*90)); i++; setTimeout(tick, 1600); } else sg.finish(IMG); }; tick();
+}
+function runAll(){
+  const s = document.getElementById('stages'); s.replaceChildren();
+  [['dots','shimmer'],['sphere','focus'],['pill','glass']].forEach(([st,stt]) => { const c = RS.el('div','card'); const t = RS.el('p'); t.textContent = st === 'dots' ? 'Dot field' : st === 'sphere' ? 'Particle sphere' : 'Glass light-pill'; c.append(t); const h = RS.el('div'); c.append(h); s.append(c); run(h, {stage:st,status:stt}); });
+  const st = document.getElementById('status'); st.replaceChildren();
+  RS.STATUS.forEach(k => { const c = RS.el('div','card'); const t = RS.el('p'); t.textContent = k; c.append(t);
+    const s = RS.statusText(k); if (s.overlay) { const box = RS.el('div','rs-stage'); box.style.aspectRatio='16/6'; box.append(s.overlay); c.append(box); } c.append(s.el);
+    let i = 0; const tick = () => { s.set(STEPS[i % STEPS.length]); i++; }; tick(); setInterval(tick, 2200); st.append(c); });
+}
+runAll();
+</script>
+</body>
+</html>

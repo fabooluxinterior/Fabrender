@@ -1,0 +1,25 @@
+/* Loaders: glass light-pill, particle sphere (canvas) and 5 inline loaders */
+.rs-lightpill{position:relative;width:300px;height:130px;max-width:70%;border-radius:999px;overflow:hidden;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 20px 50px rgba(0,0,0,.35);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:rs-float 4s ease-in-out infinite}
+.rs-lightpill .band{position:absolute;left:30%;top:-20%;width:40%;height:140%;border-radius:50%;
+  background:linear-gradient(90deg,#8B7CD8,#EF6A23,#FFB07A);opacity:.9;animation:rs-sway 3.2s ease-in-out infinite}
+.rs-lightpill::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.22),transparent 45%)}
+.rs-sphere{width:340px;height:340px;max-width:78%;aspect-ratio:1;display:block}
+
+/* inline loaders */
+.rs-mini-pill{position:relative;display:inline-block;width:52px;height:26px;border-radius:999px;overflow:hidden;background:var(--night);vertical-align:middle;flex:none}
+.rs-mini-pill .band{position:absolute;left:30%;top:-30%;width:40%;height:160%;border-radius:50%;background:linear-gradient(90deg,#8B7CD8,#EF6A23,#FFB07A);animation:rs-sway 3.2s ease-in-out infinite;filter:blur(5px)}
+.rs-dotwave{display:inline-flex;gap:4px;align-items:center;height:20px;vertical-align:middle}
+.rs-dotwave i{width:6px;height:6px;border-radius:50%;animation:rs-wave 1.2s ease-in-out infinite}
+.rs-dotwave i:nth-child(1){background:#EF6A23}.rs-dotwave i:nth-child(2){background:#D9693F;animation-delay:.1s}
+.rs-dotwave i:nth-child(3){background:#B06A6F;animation-delay:.2s}.rs-dotwave i:nth-child(4){background:#866A9F;animation-delay:.3s}
+.rs-dotwave i:nth-child(5){background:#5E4D9C;animation-delay:.4s}
+@keyframes rs-wave{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-7px)}}
+.rs-gring{display:inline-block;width:24px;height:24px;border-radius:50%;flex:none;vertical-align:middle;
+  background:conic-gradient(from 0deg,#EF6A23,#5E4D9C,transparent 85%);-webkit-mask:radial-gradient(circle,transparent 7px,#000 8px);mask:radial-gradient(circle,transparent 7px,#000 8px);animation:rs-spin 1s linear infinite}
+.rs-orb{display:inline-block;width:22px;height:22px;border-radius:50%;flex:none;vertical-align:middle;background:radial-gradient(circle at 35% 35%,#FFB07A,#EF6A23 45%,#5E4D9C);animation:rs-pulse 1.8s ease-in-out infinite}
+@keyframes rs-pulse{0%,100%{transform:scale(.85)}50%{transform:scale(1.1)}}
+.rs-mini-sphere{display:inline-block;width:40px;height:40px;vertical-align:middle;flex:none}
+
+@media (prefers-reduced-motion:reduce){.rs-lightpill,.rs-lightpill .band,.rs-mini-pill .band,.rs-dotwave i,.rs-gring,.rs-orb{animation:none}}
