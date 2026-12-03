@@ -142,6 +142,8 @@ th{color:var(--muted);font-weight:500}
       <p class="muted">FLUX.1 Kontext [dev] is licensed for non-commercial use. Training for client work needs Faboolux's own decision (e.g. a commercial licence from Black Forest Labs). Record it here only once it is settled.</p>
       <div class="row"><select id="licSt"><option value="pending">Pending</option><option value="commercial_licence_obtained">Commercial licence obtained</option><option value="non_commercial_research_only">Non-commercial research only</option></select>
         <input id="licNote" placeholder="Note (licence ref, date)" style="flex:1"><input id="licConf" placeholder="Type I CONFIRM"><button class="btn" id="licGo">Record</button></div></div>
+    <div class="card" id="liveCard" style="display:none"><h2>Live training progress</h2>
+      <div id="liveBox"></div></div>
     <div class="card"><h2>Training jobs</h2>
       <div class="row"><select id="jobDs"></select><input id="jobSteps" type="number" value="1500" min="100" max="10000" style="width:110px"><label class="muted"><input type="checkbox" id="jobTest"> Test run (10+ pairs, 300 steps, never used for renders)</label><button class="btn" id="jobGo">Queue training</button>
         <span class="muted">A job only runs when every check above is green, only at night (8 pm – 8 am), and stops at once whenever a render needs the GPU.</span></div>
@@ -338,6 +340,43 @@ $("jobGo").onclick = async () => { if (!$("jobDs").value) return toast("Import a
     const msg = r.status === "already queued" ? `Already queued (${r.id}) - nothing added` : r.status === "blocked" ? `Blocked - ${r.detail}` : `Queued ${r.id} - starts after 8 pm when nobody is rendering`;
     toast(msg, r.status === "blocked"); await loadTraining(); $("jobBody").scrollIntoView({ behavior: "smooth", block: "center" });
   } catch (e) { toast(e.message, true); } finally { b.disabled = false; b.textContent = "Queue training"; } };
+
+// ---- Live progress bar for running jobs (reads the trainer's own progress line every 10 s) ----
+let liveT = 0;
+function fmtDur(s) { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h} h ${m} min` : `${m} min`; }
+function parseDur(t) { const p = t.trim().split(":").map(Number); return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p.length === 2 ? p[0] * 60 + p[1] : 0; }
+async function liveTick() {
+  clearTimeout(liveT);
+  try {
+    const j = await call("/jobs");
+    const run = j.jobs.filter(x => ["running", "starting"].includes(x.status));
+    $("liveCard").style.display = run.length ? "" : "none";
+    const boxes = [];
+    for (const x of run) {
+      const l = await call(`/jobs/${x.id}/log`);
+      const log = String(l.log || "").replace(/\r/g, "\n");
+      const all = [...log.matchAll(/(\d+)\/(\d+) \[([0-9:]+)<([0-9:?]+),\s*([\d.]+)s\/it/g)];
+      const m = all[all.length - 1];
+      let pct = 0, line1 = "Loading the model…", line2 = "Steps start in a few minutes.";
+      if (m) {
+        const step = +m[1], total = +m[2], left = m[4].includes("?") ? (total - step) * +m[5] : parseDur(m[4]);
+        pct = (step / total) * 100;
+        const end = new Date(Date.now() + left * 1000);
+        line1 = `Step ${step} of ${total} · ${pct.toFixed(1)}%`;
+        line2 = `${(+m[5]).toFixed(1)} s per step · about ${fmtDur(left)} left · done ≈ ${end.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
+      }
+      const ck = (log.match(/_0*(\d+)\.safetensors/g) || []).map(s => +s.match(/(\d+)\.safe/)[1]).filter(n => n > 0);
+      boxes.push(el("div", { style: "margin:6px 0 14px" },
+        el("div", { style: "display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:600" }, el("span", { text: line1 }), el("span", { cls: "muted", text: x.id })),
+        el("div", { style: "height:14px;border-radius:999px;background:rgba(127,127,127,.18);overflow:hidden;margin:8px 0" },
+          el("div", { style: `height:100%;width:${pct}%;border-radius:999px;background:linear-gradient(90deg,#5E4D9C,#EF6A23);transition:width .8s` })),
+        el("div", { cls: "muted", text: line2 + (ck.length ? ` · last checkpoint: step ${Math.max(...ck)}` : "") })));
+    }
+    $("liveBox").replaceChildren(...boxes);
+  } catch (e) { /* server busy or offline: try again shortly */ }
+  liveT = setTimeout(liveTick, 10000);
+}
+liveTick();
 
 async function loadModels() {
   try { const m = await call("/models");
